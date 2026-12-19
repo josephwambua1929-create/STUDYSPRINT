@@ -1,5 +1,5 @@
 /* StudySprint WEB mode
-   Loaded at the very END of the web copy of the app (after ss-auth.js). In a normal browser it:
+   Can be placed anywhere in the web copy of the app (head or end): it starts after the page has loaded. In a normal browser it:
      - lets each person view ONE document (they can reopen that same one), then keeps asking them to get the app
      - blocks downloads, video playback and online exams ("download the app")
    Inside the Android app it does nothing at all. */
@@ -13,7 +13,10 @@
 
   // The Android app exposes "Android" (it already uses window.Android for notifications and downloads).
   function isApp() { return !!window.Android || /StudySprintApp/i.test(navigator.userAgent || ""); }
-  if (isApp()) return;
+  var started = false;
+  function start() {
+  if (started || isApp()) return;
+  started = true;
 
   function uid() { return localStorage.getItem("currentUser") || ""; }
   function docKey() { return "ss_web_doc_" + uid(); }
@@ -131,4 +134,8 @@
     if (pop.classList.contains("on") || (typeof ssOpen !== "undefined" && ssOpen)) return;
     if (Date.now() - lastPrompt >= PROMPT_EVERY_MS) prompt("tick");
   }, 15000);
+  }
+
+  // Starts only once the whole page has loaded, so it works wherever the <script> tag is placed.
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start);
 })();
