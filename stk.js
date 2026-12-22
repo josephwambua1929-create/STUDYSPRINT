@@ -1,7 +1,6 @@
 /* StudySprint: STK push box in the payment modal, with an animated progress popup */
 (function () {
   var API = "https://wjzzbljuibvominkoavp.supabase.co/functions/v1/stk";
-  var TESTERS = ["dgrGzXk0vGVPctowdq8oIMkcxvu1"];   // accounts that see the KSh 5 test button
   var anchor = document.getElementById("planCardsPayment");
   if (!anchor) return;
 
@@ -44,20 +43,9 @@
   box.innerHTML =
     '<label for="stkPhone" style="display:block;font-weight:700;font-size:14px;margin-bottom:6px;">M-Pesa phone number</label>' +
     '<input id="stkPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0712345678" style="width:100%;box-sizing:border-box;padding:11px;border:2px solid #ddd;border-radius:8px;font-size:16px;">' +
-    '<button id="stkBtn" type="button" style="width:100%;margin-top:10px;padding:13px;border:none;border-radius:8px;background:#15803d;color:#fff;font-weight:700;font-size:15px;cursor:pointer;">Send M-Pesa prompt</button>' +
-    '<button id="stkTest" type="button" style="display:none;width:100%;margin-top:8px;padding:11px;border:2px dashed #15803d;border-radius:8px;background:#fff;color:#15803d;font-weight:700;cursor:pointer;">Test: pay KSh 5 for 1 day</button>';
+    '<button id="stkBtn" type="button" style="width:100%;margin-top:10px;padding:13px;border:none;border-radius:8px;background:#15803d;color:#fff;font-weight:700;font-size:15px;cursor:pointer;">Send M-Pesa prompt</button>';
   anchor.parentNode.insertBefore(box, anchor.nextSibling);
-  var btn = box.querySelector("#stkBtn"), test = box.querySelector("#stkTest");
-
-  // Testers see the test button. Opening the site with ?stktest=1 also shows it and opens this screen.
-  // The server still decides who may pay.
-  var testLink = /[?&#]stktest/.test(location.href), opened = false;
-  setInterval(function () {
-    var u = window._fbAuth && window._fbAuth.currentUser;
-    var tester = u && (testLink || TESTERS.indexOf(u.uid) > -1 || u.email === "studysprintke@gmail.com");
-    test.style.display = tester ? "block" : "none";
-    if (u && testLink && !opened) { opened = true; openPaymentModal(); }
-  }, 1000);
+  var btn = box.querySelector("#stkBtn");
 
   async function call(data) {
     var u = window._fbAuth && window._fbAuth.currentUser;
@@ -86,7 +74,7 @@
   }
 
   async function pay(planKey) {
-    btn.disabled = test.disabled = true;
+    btn.disabled = true;
     try {
       show("wait", "Sending prompt", "Please wait…");
       var r = await call({ action: "push", phone: box.querySelector("#stkPhone").value, planKey: planKey });
@@ -98,14 +86,12 @@
       show("ok", "Payment successful", sub.plan_label + " is active until " +
         new Date(sub.expires_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) + ".", "Continue");
     } catch (e) {
-      var id = planKey === "TEST" && window._fbAuth && window._fbAuth.currentUser;
-      show("bad", "Payment not confirmed", e.message + (id ? " (Your user ID: " + id.uid + ")" : ""), "Close");
-    } finally { btn.disabled = test.disabled = false; }
+      show("bad", "Payment not confirmed", e.message, "Close");
+    } finally { btn.disabled = false; }
   }
 
   btn.addEventListener("click", function () {
     var card = document.querySelector("#planCardsPayment .ss-plan.sel");
     pay(card && card.getAttribute("data-plan"));
   });
-  test.addEventListener("click", function () { pay("TEST"); });
 })();
